@@ -26,6 +26,7 @@ import { Route as Projects4524aff378434e1282815800d1312702RouteImport } from './
 import { Route as Projects5da1928f3f944db7Ace172e32d2e8638RouteImport } from './routes/projects_.5da1928f-3f94-4db7-ace1-72e32d2e8638'
 import { Route as ApiPublicGuideRouteImport } from './routes/api/public/guide'
 import { Route as ApiPublicFilesFileIdRouteImport } from './routes/api/public/files/$fileId'
+import { Route as ApiPublicProjectFilesFileIdRouteImport } from './routes/api/public/project-files/$fileId'
 
 const Char91indexChar93Route = Char91indexChar93RouteImport.update({
   id: '/index',
@@ -115,6 +116,12 @@ const ApiPublicFilesFileIdRoute = ApiPublicFilesFileIdRouteImport.update({
   path: '/api/public/files/$fileId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicProjectFilesFileIdRoute =
+  ApiPublicProjectFilesFileIdRouteImport.update({
+    id: '/api/public/project-files/$fileId',
+    path: '/api/public/project-files/$fileId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/projects/5da1928f-3f94-4db7-ace1-72e32d2e8638': typeof Projects5da1928f3f944db7Ace172e32d2e8638Route
   '/api/public/guide': typeof ApiPublicGuideRoute
   '/api/public/files/$fileId': typeof ApiPublicFilesFileIdRoute
+  '/api/public/project-files/$fileId': typeof ApiPublicProjectFilesFileIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -151,6 +159,7 @@ export interface FileRoutesByTo {
   '/projects/5da1928f-3f94-4db7-ace1-72e32d2e8638': typeof Projects5da1928f3f944db7Ace172e32d2e8638Route
   '/api/public/guide': typeof ApiPublicGuideRoute
   '/api/public/files/$fileId': typeof ApiPublicFilesFileIdRoute
+  '/api/public/project-files/$fileId': typeof ApiPublicProjectFilesFileIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -171,6 +180,7 @@ export interface FileRoutesById {
   '/projects_/5da1928f-3f94-4db7-ace1-72e32d2e8638': typeof Projects5da1928f3f944db7Ace172e32d2e8638Route
   '/api/public/guide': typeof ApiPublicGuideRoute
   '/api/public/files/$fileId': typeof ApiPublicFilesFileIdRoute
+  '/api/public/project-files/$fileId': typeof ApiPublicProjectFilesFileIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/projects/5da1928f-3f94-4db7-ace1-72e32d2e8638'
     | '/api/public/guide'
     | '/api/public/files/$fileId'
+    | '/api/public/project-files/$fileId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/projects/5da1928f-3f94-4db7-ace1-72e32d2e8638'
     | '/api/public/guide'
     | '/api/public/files/$fileId'
+    | '/api/public/project-files/$fileId'
   id:
     | '__root__'
     | '/'
@@ -228,6 +240,7 @@ export interface FileRouteTypes {
     | '/projects_/5da1928f-3f94-4db7-ace1-72e32d2e8638'
     | '/api/public/guide'
     | '/api/public/files/$fileId'
+    | '/api/public/project-files/$fileId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -247,6 +260,7 @@ export interface RootRouteChildren {
   Projects5da1928f3f944db7Ace172e32d2e8638Route: typeof Projects5da1928f3f944db7Ace172e32d2e8638Route
   ApiPublicGuideRoute: typeof ApiPublicGuideRoute
   ApiPublicFilesFileIdRoute: typeof ApiPublicFilesFileIdRoute
+  ApiPublicProjectFilesFileIdRoute: typeof ApiPublicProjectFilesFileIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -370,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFilesFileIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/project-files/$fileId': {
+      id: '/api/public/project-files/$fileId'
+      path: '/api/public/project-files/$fileId'
+      fullPath: '/api/public/project-files/$fileId'
+      preLoaderRoute: typeof ApiPublicProjectFilesFileIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -405,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
     Projects5da1928f3f944db7Ace172e32d2e8638Route,
   ApiPublicGuideRoute: ApiPublicGuideRoute,
   ApiPublicFilesFileIdRoute: ApiPublicFilesFileIdRoute,
+  ApiPublicProjectFilesFileIdRoute: ApiPublicProjectFilesFileIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
