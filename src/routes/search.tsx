@@ -1,11 +1,21 @@
+import { SupervisorNavigation } from "@/components/supervisor-navigation";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { filterProjects, type ProjectFilters } from "@/lib/captured-projects";
+import type { ProjectFilters } from "@/lib/captured-projects";
+import { filterCatalog } from "@/lib/project-management";
+import { catalogOptions, publicDocumentsOptions } from "@/lib/project-query";
+import { graduatesOptions } from "@/lib/admin-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ProjectCards } from "@/components/project-catalog";
+import { GraduateCards } from "@/components/public-directory";
 import capturedCSS from "../styles/pages/search.css?raw";
 
 export const Route = createFileRoute("/search")({
   head: () => ({ meta: [{"title": "البحث المتقدم | كلية التربية - جامعة بني وليد"}, {"name": "description", "content": "البحث المتقدم بكلية التربية بجامعة بني وليد."}, {"property": "og:title", "content": "البحث المتقدم | كلية التربية - جامعة بني وليد"}, {"property": "og:description", "content": "البحث المتقدم بكلية التربية بجامعة بني وليد."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   staticData: { importedDocument: { html: { "dir": "rtl", "lang": "ar" }, body: {  } } },
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(catalogOptions), context.queryClient.ensureQueryData(publicDocumentsOptions), context.queryClient.ensureQueryData(graduatesOptions)]); },
+  errorComponent: ({ error }) => <p role="alert" className="p-8">{error instanceof Error ? error.message : 'تعذر تحميل الصفحة.'}</p>,
+  notFoundComponent: () => <p className="p-8">الصفحة غير موجودة.</p>,
   component: Index,
 });
 
@@ -13,8 +23,10 @@ function Index() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [filters, setFilters] = useState<ProjectFilters>({});
-  const results = filterProjects(filters);
-  const hasFilters = Object.values(filters).some(Boolean);
+  const { data: projects } = useSuspenseQuery(catalogOptions);
+  const { data: graduates } = useSuspenseQuery(graduatesOptions);
+  const results = filterCatalog(projects, filters);
+  const graduateResults = graduates.filter(g => (!filters.dept || g.department === filters.dept) && (!filters.year || g.graduation_year === filters.year) && (!filters.semester || g.managed_projects?.semester === filters.semester) && `${g.full_name} ${g.project_title} ${g.department} ${g.managed_projects?.supervisor ?? ''}`.includes(filters.q ?? '') && g.full_name.includes(filters.student ?? '') && g.project_title.includes(filters.keywords ?? '') && (g.managed_projects?.supervisor ?? '').includes(filters.supervisor ?? ''));
 
   return (
     <>
@@ -34,7 +46,7 @@ function Index() {
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/graduates">الخريجين</Link>
             <Link className={"rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground \x62g-secondary !text-primary font-semibold"} aria-current="page" to="/search">البحث المتقدم</Link>
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/stats">إحصائيات الكلية</Link>
-            <Link className={"rounded-full \x62order \x62order-primary/\x340 px-3 py-1.5 text-primary transition \x68over:\x62g-secondary"} to="/admin">لوحة التحكم</Link>
+            <SupervisorNavigation />
           </nav>
         </div>
       </header>
@@ -55,58 +67,27 @@ function Index() {
               <span className="mb-1 block font-medium text-foreground">القسم</span>
               <div>
                 <select className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} value={filters.dept ?? ""} onChange={event => setFilters(prev => ({ ...prev, dept: event.target.value }))}>
-                  <option value="">كل الأقسام</option>
-                  <option value="قسم الحاسوب">قسم الحاسوب</option>
-                  <option value="قسم الفيزياء">قسم الفيزياء</option>
-                  <option value="قسم الكيمياء">قسم الكيمياء</option>
-                  <option value="قسم الأحياء">قسم الأحياء</option>
-                  <option value="قسم الرياضيات">قسم الرياضيات</option>
-                  <option value="قسم اللغة العربية">قسم اللغة العربية</option>
-                  <option value="قسم اللغة الإنجليزية">قسم اللغة الإنجليزية</option>
-                  <option value="قسم علم الاجتماع">قسم علم الاجتماع</option>
-                  <option value="قسم الخدمة الاجتماعية">قسم الخدمة الاجتماعية</option>
-                  <option value="قسم التربية وعلم النفس">قسم التربية وعلم النفس</option>
-                  <option value="قسم رياض الأطفال">قسم رياض الأطفال</option>
-                  <option value="قسم الإدارة التعليمية والتخطيط التربوي">قسم الإدارة التعليمية والتخطيط التربوي</option>
-                  <option value="قسم معلم الفصل">قسم معلم الفصل</option>
-                  <option value="قسم التربية الخاصة">قسم التربية الخاصة</option>
-                  <option value="قسم الدراسات الإسلامية">قسم الدراسات الإسلامية</option>
-                  <option value="قسم الجغرافيا والدراسات البيئية">قسم الجغرافيا والدراسات البيئية</option>
-                  <option value="قسم التاريخ">قسم التاريخ</option>
-                  <option value="قسم التربية البدنية">قسم التربية البدنية</option>
-                </select>
+                  <option value="">كل الأقسام</option>{[...new Set(projects.map(p => p.department))].sort().map(d => <option key={d}>{d}</option>)}</select>
               </div>
             </label>
             <label className="block text-sm" id="bb-customSelect-E7JPM-label">
               <span className="mb-1 block font-medium text-foreground">سنة التخرج</span>
               <div>
                 <select className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} value={filters.year ?? ""} onChange={event => setFilters(prev => ({ ...prev, year: event.target.value }))}>
-                  <option value="">كل السنوات</option>
-                  <option value="2025">2025</option>
-                  <option value="2024">2024</option>
-                </select>
+                  <option value="">كل السنوات</option>{[...new Set([...projects.map(p => p.year), ...graduates.map(g => g.graduation_year)].filter(Boolean))].sort().reverse().map(y => <option key={y}>{y}</option>)}</select>
               </div>
             </label>
             <label className="block text-sm" id="bb-customSelect-hdlse-label">
               <span className="mb-1 block font-medium text-foreground">الفصل</span>
               <div>
                 <select className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} value={filters.semester ?? ""} onChange={event => setFilters(prev => ({ ...prev, semester: event.target.value }))}>
-                  <option value="">كل الفصول</option>
-                  <option value="فصل الخريف">فصل الخريف</option>
-                  <option value="فصل الربيع">فصل الربيع</option>
-                  <option value="الفصل الصيفي">الفصل الصيفي</option>
-                </select>
+                  <option value="">كل الفصول</option>{[...new Set(projects.map(p => p.semester).filter(Boolean))].sort().map(v => <option key={v}>{v}</option>)}</select>
               </div>
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-foreground">المشرف</span>
               <input className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} list="supervisors" placeholder="اسم المشرف" value={filters.supervisor ?? ""} onChange={event => setFilters(prev => ({ ...prev, supervisor: event.target.value }))} />
-              <datalist id="supervisors">
-                <option value="د. خالد المبروك" />
-                <option value="د. سعاد الهادي" />
-                <option value="د. عبدالسلام فرج" />
-                <option value="د. نوري الطاهر" />
-              </datalist>
+              <datalist id="supervisors">{[...new Set(projects.map(p => p.supervisor).filter(Boolean))].map(v => <option key={v} value={v} />)}</datalist>
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-foreground">اسم الطالب أو رقمه الدراسي</span>
@@ -117,7 +98,7 @@ function Index() {
               <input className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} placeholder="مثال: التحصيل الدراسي" value={filters.keywords ?? ""} onChange={event => setFilters(prev => ({ ...prev, keywords: event.target.value }))} />
             </label>
           </div>
-          {hasFilters ? <div className="mt-8"><h2 className="font-bold text-2xl text-foreground">مشاريع التخرج ({results.length})</h2><div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{results.map(project => <Link key={project.id} to={project.to} className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift"><div className="relative aspect-[16/10] bg-secondary"><div className="flex h-full items-center justify-center"><img className="h-20 w-auto opacity-40" alt="" src="/site-assets/d0f6360e35312736.png" /></div></div><div className="flex flex-1 flex-col p-5"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground">{project.department}</span><span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground">{project.year}</span></div><h3 className="mt-3 font-bold text-lg text-foreground">{project.title}</h3><p className="mt-2 text-sm text-muted-foreground">{project.summary}</p><p className="mt-3 text-xs text-muted-foreground">إعداد: {project.people}</p></div></Link>)}</div>{!results.length && <p className="mt-6 text-muted-foreground">لا توجد مشاريع مطابقة.</p>}<h2 className="mt-8 font-bold text-2xl text-foreground">الخريجون (0)</h2><p className="mt-6 text-muted-foreground">لا توجد سجلات خريجين مطابقة.</p></div> : <p className={"mt-8 rounded-xl \x62order \x62g-card p-6 text-muted-foreground"}>اكتب أو اختر شرطاً واحداً على الأقل لعرض النتائج.</p>}
+          <div className="mt-8"><h2 className="text-2xl font-bold">مشاريع التخرج ({results.length})</h2><ProjectCards projects={results} />{!results.length && <p className="mt-6 text-muted-foreground">لا توجد مشاريع مطابقة.</p>}<h2 className="mt-8 text-2xl font-bold">الخريجون ({graduateResults.length})</h2><GraduateCards graduates={graduateResults} />{!graduateResults.length && <p className="mt-6 text-muted-foreground">لا توجد سجلات خريجين مطابقة.</p>}</div>
         </div>
       </main>
       <footer className={"mt-20 \x62g-primary text-primary-foreground"}>
@@ -127,7 +108,7 @@ function Index() {
           <p className="mt-1 opacity-90">منصة مشاريع التخرج والخريجين © 2026</p>
           <p className="mt-1 opacity-90">تحت إشراف أ. تجديده الحوسين الهادي</p>
           <p className="mt-2 opacity-80">بني وليد - ليبيا</p>
-          <Link className="mt-3 inline-block text-xs underline opacity-70" to="/admin">دخول المشرف</Link>
+          <Link className="mt-3 inline-block text-xs underline opacity-70" to="/auth">دخول المشرف</Link>
         </div>
       </footer>
     </>

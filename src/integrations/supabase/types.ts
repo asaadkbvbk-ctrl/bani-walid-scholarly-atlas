@@ -21,14 +21,17 @@ export type Database = {
           full_name: string
           graduation_year: string
           id: string
+          project_id: string | null
           project_title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string
           full_name: string
           graduation_year?: string
           id?: string
+          project_id?: string | null
           project_title?: string
         }
         Update: {
@@ -37,9 +40,18 @@ export type Database = {
           full_name?: string
           graduation_year?: string
           id?: string
+          project_id?: string | null
           project_title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "graduates_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "managed_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       managed_projects: {
         Row: {
@@ -49,10 +61,12 @@ export type Database = {
           people: string
           semester: string
           summary: string
+          supervisor: string
           title: string
           updated_at: string
           year: string
         }
+        ComputedFields: never
         Insert: {
           deleted?: boolean
           department?: string
@@ -60,6 +74,7 @@ export type Database = {
           people?: string
           semester?: string
           summary?: string
+          supervisor?: string
           title?: string
           updated_at?: string
           year?: string
@@ -71,6 +86,7 @@ export type Database = {
           people?: string
           semester?: string
           summary?: string
+          supervisor?: string
           title?: string
           updated_at?: string
           year?: string
@@ -91,6 +107,7 @@ export type Database = {
           updated_at: string
           welcome_text: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string
           college_name?: string
@@ -126,6 +143,7 @@ export type Database = {
           display_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string
@@ -150,6 +168,7 @@ export type Database = {
           project_id: string
           size: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -188,6 +207,7 @@ export type Database = {
           path: string
           size: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -215,6 +235,7 @@ export type Database = {
           supervisor_position: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -234,6 +255,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      catalog_statistics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -241,8 +263,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_project_catalog: { Args: { _groups: Json }; Returns: Json }
       list_supervisors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           email: string

@@ -1,3 +1,4 @@
+import { SupervisorNavigation } from "@/components/supervisor-navigation";
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,7 +36,7 @@ function Index() {
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/graduates">الخريجين</Link>
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/search">البحث المتقدم</Link>
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/stats">إحصائيات الكلية</Link>
-            <Link className={"rounded-full \x62order \x62order-primary/\x340 px-3 py-1.5 text-primary transition \x68over:\x62g-secondary"} aria-current="page" to="/admin">لوحة التحكم</Link>
+            <SupervisorNavigation />
           </nav>
         </div>
       </header>
@@ -101,7 +102,7 @@ function Index() {
           <p className="mt-1 opacity-90">منصة مشاريع التخرج والخريجين © 2026</p>
           <p className="mt-1 opacity-90">تحت إشراف أ. تجديده الحوسين الهادي</p>
           <p className="mt-2 opacity-80">بني وليد - ليبيا</p>
-          <Link className="mt-3 inline-block text-xs underline opacity-70" aria-current="page" to="/admin">دخول المشرف</Link>
+          <Link className="mt-3 inline-block text-xs underline opacity-70" aria-current="page" to="/auth">دخول المشرف</Link>
         </div>
       </footer>
   </>;

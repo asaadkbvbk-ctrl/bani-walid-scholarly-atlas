@@ -5,7 +5,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { canAccessAdmin } from './supervisor-access';
 import { mergeCatalog, projectSchema, validateDocument } from './project-management';
-import { capturedProjects } from './captured-projects';
+import { catalogImportSchema } from './catalog-import';
 
 async function requireSupervisor(client: SupabaseClient<Database>, userId: string) {
   const { data, error } = await client.from('user_roles').select('role').eq('user_id', userId);
@@ -21,7 +21,7 @@ export const getProjectCatalog = createServerFn({ method: 'GET' }).handler(async
       headers.set('apikey', key); return fetch(input, { ...init, headers });
     } },
   });
-  const { data, error } = await client.from('managed_projects').select('id,title,department,people,year,semester,summary,deleted');
+  const { data, error } = await client.from('managed_projects').select('id,title,department,people,year,semester,summary,supervisor,deleted');
   if (error) throw new Error('تعذر تحميل المشاريع.');
   return mergeCatalog(data ?? []);
 });
@@ -36,7 +36,7 @@ export const saveProject = createServerFn({ method: 'POST' }).middleware([requir
     await requireSupervisor(context.supabase, context.userId);
     const payload: Database['public']['Tables']['managed_projects']['Insert'] = {
       title: data.title, department: data.department, people: data.people,
-      year: data.year, semester: data.semester, summary: data.summary,
+      year: data.year, semester: data.semester, summary: data.summary, supervisor: data.supervisor,
       deleted: false, updated_at: new Date().toISOString(),
     };
     if (data.id) payload.id = data.id;
@@ -56,14 +56,7 @@ export const deleteProject = createServerFn({ method: 'POST' }).middleware([requ
     }
     const { error: fileError } = await context.supabase.from('project_documents').delete().eq('project_id', data.id);
     if (fileError) throw new Error('تعذر حذف سجلات الملفات.');
-    const original = capturedProjects.find(p => p.id === data.id);
-    const result = original
-      ? await context.supabase.from('managed_projects').upsert({
-          id: original.id, title: original.title, department: original.department,
-          people: original.people, year: original.year, semester: '',
-          summary: original.summary, deleted: true, updated_at: new Date().toISOString(),
-        })
-      : await context.supabase.from('managed_projects').update({ deleted: true, updated_at: new Date().toISOString() }).eq('id', data.id);
+    const result = await context.supabase.from('managed_projects').update({ deleted: true, updated_at: new Date().toISOString() }).eq('id', data.id);
     if (result.error) throw new Error('تعذر حذف المشروع.');
     return { ok: true };
   });
@@ -92,3 +85,24 @@ export const deleteDocument = createServerFn({ method: 'POST' }).middleware([req
     if (rowError) throw new Error('تعذر حذف بيانات الملف.');
     return { ok: true };
   });
+export const importProjectCatalog = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => catalogImportSchema.parse(input)).handler(async ({ context, data }) => {
+    await requireSupervisor(context.supabase, context.userId);
+    const { data: result, error } = await context.supabase.rpc('import_project_catalog', { _groups: data.groups });
+    if (error) throw new Error('تعذر الاستيراد؛ لم تُحفظ أي بيانات جزئية.');
+    return z.object({ projects: z.number(), graduates: z.number() }).parse(result);
+  });
+
+export const getPublicProjectDocuments = createServerFn({ method: 'GET' }).handler(async () => {
+  const { catalogPublicClient } = await import('./catalog-public.server');
+  const { data, error } = await catalogPublicClient().from('project_documents').select('id,project_id,name,mime,size').order('id');
+  if (error) throw new Error('تعذر تحميل ملفات المشاريع.');
+  return data ?? [];
+});
+export const getCatalogStatistics = createServerFn({ method: 'GET' }).handler(async () => {
+  const { catalogPublicClient } = await import('./catalog-public.server');
+  const { data, error } = await catalogPublicClient().rpc('catalog_statistics');
+  if (error) throw new Error('تعذر تحميل الإحصائيات.');
+  const counts = z.array(z.object({ label: z.string(), count: z.number() }));
+  return z.object({ projects: z.number(), graduates: z.number(), departments: z.number(), pdfs: z.number(), by_department: counts, by_year: counts, by_semester: counts, graduates_by_year: counts, graduates_by_department: counts }).parse(data);
+});

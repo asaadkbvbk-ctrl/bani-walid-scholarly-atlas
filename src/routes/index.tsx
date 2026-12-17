@@ -1,8 +1,11 @@
+import { SupervisorNavigation } from "@/components/supervisor-navigation";
 import { PublicDownloads } from '@/components/public-directory';
 import { Link, createFileRoute } from "@tanstack/react-router";
 import heroBackground from "@/assets/hero-background.jpg.asset.json";
 import { useRef, useState } from "react";
-import { capturedProjects as searchableProjects } from "@/lib/captured-projects";
+import { catalogOptions, publicDocumentsOptions, statisticsOptions } from "@/lib/project-query";
+import { ProjectCards } from "@/components/project-catalog";
+import { CatalogTotals } from "@/components/catalog-statistics";
 import capturedCSS from "../styles/site.css?raw";
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { platformOptions } from '@/lib/platform-query';
@@ -22,12 +25,15 @@ export const Route = createFileRoute("/")({
     { name: "twitter:image", content: "https://bani-walid-scholarly-atlas.lovable.app/og-image.png" },
   ] }),
   staticData: { importedDocument: { html: { "dir": "rtl", "lang": "ar" }, body: {  } } },
-  loader: ({ context }) => context.queryClient.ensureQueryData(platformOptions),
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(platformOptions), context.queryClient.ensureQueryData(catalogOptions), context.queryClient.ensureQueryData(publicDocumentsOptions), context.queryClient.ensureQueryData(statisticsOptions)]); },
+  errorComponent: ({ error }) => <p role="alert" className="p-8">{error instanceof Error ? error.message : 'تعذر تحميل الصفحة.'}</p>,
+  notFoundComponent: () => <p className="p-8">الصفحة غير موجودة.</p>,
   component: Index,
 });
 
 function Index() {
   const { data: settings } = useSuspenseQuery(platformOptions);
+  const { data: searchableProjects } = useSuspenseQuery(catalogOptions);
   const [query, setQuery] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const results = searchableProjects.filter(project =>
@@ -51,7 +57,7 @@ function Index() {
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/graduates">الخريجين</Link>
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/search">البحث المتقدم</Link>
             <Link className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:text-foreground" to="/stats">إحصائيات الكلية</Link>
-            <Link className={"rounded-full \x62order \x62order-primary/\x340 px-3 py-1.5 text-primary transition \x68over:\x62g-secondary"} to="/admin">لوحة التحكم</Link>
+            <SupervisorNavigation />
           </nav>
         </div>
       </header>
@@ -82,7 +88,7 @@ function Index() {
               </div>
               {query.trim() && <div id="quick-search-results" className="absolute inset-x-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-xl border bg-popover shadow-lift" aria-live="polite">
                 {results.length ? <ul className="divide-y">{results.map(project => <li key={project.id}>
-                  <Link className="block p-4 transition hover:bg-secondary" to={project.to}>
+                  <Link className="block p-4 transition hover:bg-secondary" to="/projects/$projectId" params={{ projectId: project.id }}>
                     <span className="text-xs font-semibold text-primary">{project.department}</span>
                     <p className="font-semibold text-popover-foreground">{project.title}</p>
                     <p className="text-sm text-muted-foreground">{project.people}</p>
@@ -96,24 +102,7 @@ function Index() {
             </div>
           </div>
         </section>
-        <section className="relative z-30 mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-4 px-4 md:grid-cols-4">
-          <div className={"rounded-xl \x62order \x62order-t-4 \x62order-t-gold \x62g-card p-6 text-center \x73hadow-lift"}>
-            <div className="font-sans text-5xl font-bold text-primary">4</div>
-            <div className="mt-2 text-base font-semibold text-foreground">مشاريع</div>
-          </div>
-          <div className={"rounded-xl \x62order \x62order-t-4 \x62order-t-gold \x62g-card p-6 text-center \x73hadow-lift"}>
-            <div className="font-sans text-5xl font-bold text-primary">0</div>
-            <div className="mt-2 text-base font-semibold text-foreground">خريج</div>
-          </div>
-          <div className={"rounded-xl \x62order \x62order-t-4 \x62order-t-gold \x62g-card p-6 text-center \x73hadow-lift"}>
-            <div className="font-sans text-5xl font-bold text-primary">4</div>
-            <div className="mt-2 text-base font-semibold text-foreground">قسم مشارك</div>
-          </div>
-          <div className={"rounded-xl \x62order \x62order-t-4 \x62order-t-gold \x62g-card p-6 text-center \x73hadow-lift"}>
-            <div className="font-sans text-5xl font-bold text-primary">0</div>
-            <div className="mt-2 text-base font-semibold text-foreground">ملف PDF متاح</div>
-          </div>
-        </section>
+        <section className="relative z-30 mx-auto mt-8 max-w-6xl px-4"><CatalogTotals /></section>
         <ImportedSection />
         <ImportedSection2 />
         <ImportedSection3 />
@@ -126,7 +115,7 @@ function Index() {
           <p className="mt-1 opacity-90">منصة مشاريع التخرج والخريجين © 2026</p>
           <p className="mt-1 opacity-90">تحت إشراف {settings.supervisor_name}</p>
           <p className="mt-2 opacity-80">{settings.location}</p>
-          <Link className="mt-3 inline-block text-xs underline opacity-70" to="/admin">دخول المشرف</Link>
+          <Link className="mt-3 inline-block text-xs underline opacity-70" to="/auth">دخول المشرف</Link>
         </div>
       </footer>
     </>
@@ -156,6 +145,7 @@ function ImportedSection() {
 }
 
 function ImportedSection2() {
+  const { data } = useSuspenseQuery(statisticsOptions);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-16">
       <h2 className="font-bold text-3xl text-foreground">أقسام الكلية</h2>
@@ -163,92 +153,92 @@ function ImportedSection2() {
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الحاسوب</span>
-          <span className="mt-3 text-sm text-primary">1 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الحاسوب')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الحاسوب" to="/students" search={{"dept": "قسم الحاسوب"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الفيزياء</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الفيزياء')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الفيزياء" to="/students" search={{"dept": "قسم الفيزياء"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الكيمياء</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الكيمياء')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الكيمياء" to="/students" search={{"dept": "قسم الكيمياء"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الأحياء</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الأحياء')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الأحياء" to="/students" search={{"dept": "قسم الأحياء"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الرياضيات</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الرياضيات')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الرياضيات" to="/students" search={{"dept": "قسم الرياضيات"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">اللغة العربية</span>
-          <span className="mt-3 text-sm text-primary">1 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم اللغة العربية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم اللغة العربية" to="/students" search={{"dept": "قسم اللغة العربية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">اللغة الإنجليزية</span>
-          <span className="mt-3 text-sm text-primary">1 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم اللغة الإنجليزية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم اللغة الإنجليزية" to="/students" search={{"dept": "قسم اللغة الإنجليزية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">علم الاجتماع</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم علم الاجتماع')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم علم الاجتماع" to="/students" search={{"dept": "قسم علم الاجتماع"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الخدمة الاجتماعية</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الخدمة الاجتماعية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الخدمة الاجتماعية" to="/students" search={{"dept": "قسم الخدمة الاجتماعية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">التربية وعلم النفس</span>
-          <span className="mt-3 text-sm text-primary">1 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم التربية وعلم النفس')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم التربية وعلم النفس" to="/students" search={{"dept": "قسم التربية وعلم النفس"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">رياض الأطفال</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم رياض الأطفال')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم رياض الأطفال" to="/students" search={{"dept": "قسم رياض الأطفال"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الإدارة التعليمية والتخطيط التربوي</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الإدارة التعليمية والتخطيط التربوي')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الإدارة التعليمية والتخطيط التربوي" to="/students" search={{"dept": "قسم الإدارة التعليمية والتخطيط التربوي"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">معلم الفصل</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم معلم الفصل')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم معلم الفصل" to="/students" search={{"dept": "قسم معلم الفصل"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">التربية الخاصة</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم التربية الخاصة')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم التربية الخاصة" to="/students" search={{"dept": "قسم التربية الخاصة"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الدراسات الإسلامية</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الدراسات الإسلامية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الدراسات الإسلامية" to="/students" search={{"dept": "قسم الدراسات الإسلامية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">الجغرافيا والدراسات البيئية</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم الجغرافيا والدراسات البيئية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم الجغرافيا والدراسات البيئية" to="/students" search={{"dept": "قسم الجغرافيا والدراسات البيئية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">التاريخ</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم التاريخ')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم التاريخ" to="/students" search={{"dept": "قسم التاريخ"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
         <article className={"flex flex-col justify-between rounded-lg \x62order \x62g-card p-4 \x73hadow-soft"}>
           <span className="font-semibold leading-snug text-foreground">التربية البدنية</span>
-          <span className="mt-3 text-sm text-primary">0 مشروع</span>
+          <span className="mt-3 text-sm text-primary">{data.by_department.find(d => d.label === 'قسم التربية البدنية')?.count ?? 0} مشروع</span>
           <Link className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors \x66ocus-visible:\x6futline-none \x66ocus-visible:\x72ing-1 \x66ocus-visible:\x72ing-ring \x64isabled:\x70ointer-events-none disabled:opacity-50 \x64isabled:\x63ursor-not-allowed [&\x5fsvg]:\x70ointer-events-none [&\x5fsvg]:\x73ize-4 [&\x5fsvg]:\x73hrink-0 \x62order \x62order-input bg-background \x73hadow-sm \x68over:\x62g-accent hover:text-accent-foreground h-9 px-4 py-2 mt-3 w-full"} aria-label="بحث في قسم التربية البدنية" to="/students" search={{"dept": "قسم التربية البدنية"}}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>بحث</Link>
         </article>
       </div>
@@ -257,84 +247,6 @@ function ImportedSection2() {
 }
 
 function ImportedSection3() {
-  return (
-    <section className="mx-auto max-w-6xl px-4 pt-16">
-      <div className="flex items-end justify-between gap-3">
-        <h2 className="font-bold text-3xl text-foreground">أحدث المشاريع</h2>
-        <Link className={"text-sm font-semibold text-primary \x68over:\x75nderline"} to="/students">عرض الكل ←</Link>
-      </div>
-      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <Link className={"group flex flex-col overflow-hidden rounded-xl \x62order \x62g-card \x73hadow-soft transition \x68over:\x2dtranslate-y-0.\x35 \x68over:\x73hadow-lift"} to="/projects/4524aff3-7843-4e12-8281-5800d1312702">
-          <div className={"relative aspect-[16/10] \x62g-secondary"}>
-            <div className="flex h-full items-center justify-center">
-              <img className="h-20 w-auto opacity-40" alt="" src="/site-assets/d0f6360e35312736.png" />
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col p-5">
-            <div className="flex flex-wrap gap-2">
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>قسم الحاسوب</span>
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>2025</span>
-            </div>
-            <h3 className={"mt-3 font-bold text-lg text-foreground \x67roup-hover:\x74ext-primary"}>نظام ذكي لإدارة الحضور باستخدام التعرف على الوجه</h3>
-            <p className={"mt-2 \x6cine-clamp-3 flex-1 text-sm text-muted-foreground"}>تصميم نظام يعتمد على الرؤية الحاسوبية لتسجيل حضور الطلاب آلياً داخل القاعات الدراسية.</p>
-            <p className="mt-3 text-xs text-muted-foreground">إعداد: أحمد سالم، محمد علي — إشراف: د. خالد المبروك</p>
-            <div className="mt-3 flex gap-3 text-xs font-semibold text-primary" />
-          </div>
-        </Link>
-        <Link className={"group flex flex-col overflow-hidden rounded-xl \x62order \x62g-card \x73hadow-soft transition \x68over:\x2dtranslate-y-0.\x35 \x68over:\x73hadow-lift"} to="/projects/0e142180-6db8-4e43-8544-009c54565525">
-          <div className={"relative aspect-[16/10] \x62g-secondary"}>
-            <div className="flex h-full items-center justify-center">
-              <img className="h-20 w-auto opacity-40" alt="" src="/site-assets/d0f6360e35312736.png" />
-            </div>
-            <span className={"absolute right-3 top-3 rounded-full \x62g-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground"}>★ متميز</span>
-          </div>
-          <div className="flex flex-1 flex-col p-5">
-            <div className="flex flex-wrap gap-2">
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>قسم التربية وعلم النفس</span>
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>2025</span>
-            </div>
-            <h3 className={"mt-3 font-bold text-lg text-foreground \x67roup-hover:\x74ext-primary"}>أثر الألعاب التعليمية في تنمية مهارات القراءة لدى تلاميذ المرحلة الابتدائية</h3>
-            <p className={"mt-2 \x6cine-clamp-3 flex-1 text-sm text-muted-foreground"}>دراسة تجريبية على عينة من تلاميذ الصف الثالث في مدارس بني وليد.</p>
-            <p className="mt-3 text-xs text-muted-foreground">إعداد: فاطمة عمر — إشراف: د. سعاد الهادي</p>
-            <div className="mt-3 flex gap-3 text-xs font-semibold text-primary" />
-          </div>
-        </Link>
-        <Link className={"group flex flex-col overflow-hidden rounded-xl \x62order \x62g-card \x73hadow-soft transition \x68over:\x2dtranslate-y-0.\x35 \x68over:\x73hadow-lift"} to="/projects/443ce1f7-f249-4fec-83e1-3a55a8a8a46b">
-          <div className={"relative aspect-[16/10] \x62g-secondary"}>
-            <div className="flex h-full items-center justify-center">
-              <img className="h-20 w-auto opacity-40" alt="" src="/site-assets/d0f6360e35312736.png" />
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col p-5">
-            <div className="flex flex-wrap gap-2">
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>قسم اللغة الإنجليزية</span>
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>2024</span>
-            </div>
-            <h3 className={"mt-3 font-bold text-lg text-foreground \x67roup-hover:\x74ext-primary"}>صعوبات تعلم مهارة المحادثة باللغة الإنجليزية</h3>
-            <p className={"mt-2 \x6cine-clamp-3 flex-1 text-sm text-muted-foreground"}>تحليل للصعوبات التي يواجهها طلاب المرحلة الثانوية مع مقترحات علاجية.</p>
-            <p className="mt-3 text-xs text-muted-foreground">إعداد: مريم عبدالله، هدى صالح — إشراف: د. نوري الطاهر</p>
-            <div className="mt-3 flex gap-3 text-xs font-semibold text-primary" />
-          </div>
-        </Link>
-        <Link className={"group flex flex-col overflow-hidden rounded-xl \x62order \x62g-card \x73hadow-soft transition \x68over:\x2dtranslate-y-0.\x35 \x68over:\x73hadow-lift"} to="/projects/5da1928f-3f94-4db7-ace1-72e32d2e8638">
-          <div className={"relative aspect-[16/10] \x62g-secondary"}>
-            <div className="flex h-full items-center justify-center">
-              <img className="h-20 w-auto opacity-40" alt="" src="/site-assets/d0f6360e35312736.png" />
-            </div>
-            <span className={"absolute right-3 top-3 rounded-full \x62g-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground"}>★ متميز</span>
-          </div>
-          <div className="flex flex-1 flex-col p-5">
-            <div className="flex flex-wrap gap-2">
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>قسم اللغة العربية</span>
-              <span className={"inline-block rounded-full \x62g-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"}>2024</span>
-            </div>
-            <h3 className={"mt-3 font-bold text-lg text-foreground \x67roup-hover:\x74ext-primary"}>الصورة الفنية في شعر الطبيعة الليبي الحديث</h3>
-            <p className={"mt-2 \x6cine-clamp-3 flex-1 text-sm text-muted-foreground"}>قراءة نقدية في نماذج مختارة من شعراء ليبيا المعاصرين.</p>
-            <p className="mt-3 text-xs text-muted-foreground">إعداد: عائشة محمد — إشراف: د. عبدالسلام فرج</p>
-            <div className="mt-3 flex gap-3 text-xs font-semibold text-primary" />
-          </div>
-        </Link>
-      </div>
-    </section>
-  );
+  const { data: projects } = useSuspenseQuery(catalogOptions);
+  return <section className="mx-auto max-w-6xl px-4 pt-16"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-3xl font-bold">أحدث المشاريع</h2><Link to="/students" className="text-primary underline">عرض جميع المشاريع</Link></div><ProjectCards projects={projects.slice(0, 6)} />{!projects.length && <p className="mt-6 text-muted-foreground">لا توجد مشاريع حالياً.</p>}</section>;
 }
