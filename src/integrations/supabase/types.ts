@@ -21,6 +21,7 @@ export type Database = {
           full_name: string
           graduation_year: string
           id: string
+          project_id: string | null
           project_title: string
         }
         ComputedFields: never
@@ -30,6 +31,7 @@ export type Database = {
           full_name: string
           graduation_year?: string
           id?: string
+          project_id?: string | null
           project_title?: string
         }
         Update: {
@@ -38,9 +40,18 @@ export type Database = {
           full_name?: string
           graduation_year?: string
           id?: string
+          project_id?: string | null
           project_title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "graduates_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "managed_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       managed_projects: {
         Row: {
@@ -50,6 +61,7 @@ export type Database = {
           people: string
           semester: string
           summary: string
+          supervisor: string
           title: string
           updated_at: string
           year: string
@@ -62,6 +74,7 @@ export type Database = {
           people?: string
           semester?: string
           summary?: string
+          supervisor?: string
           title?: string
           updated_at?: string
           year?: string
@@ -73,6 +86,7 @@ export type Database = {
           people?: string
           semester?: string
           summary?: string
+          supervisor?: string
           title?: string
           updated_at?: string
           year?: string
@@ -248,6 +262,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_project_catalog: { Args: { _groups: Json }; Returns: Json }
       list_supervisors: {
         Args: Record<PropertyKey, never>
         Returns: {
