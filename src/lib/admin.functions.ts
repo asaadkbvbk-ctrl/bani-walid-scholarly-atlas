@@ -31,9 +31,9 @@ async function requireAdmin(client: SupabaseClient<Database>, userId: string) {
 
 // Graduates
 export const getGraduates = createServerFn({ method: 'GET' }).handler(async () => {
-  const { data, error } = await publicClient().from('graduates').select('id,full_name,department,graduation_year,project_title').order('graduation_year', { ascending: false }).order('full_name');
+  const { data, error } = await publicClient().from('graduates').select('id,full_name,department,graduation_year,project_title,project_id,managed_projects(title,supervisor,semester,deleted)').order('graduation_year', { ascending: false }).order('full_name');
   if (error) throw new Error('تعذر تحميل الخريجين.');
-  return data ?? [];
+  return (data ?? []).map(g => ({ ...g, project_title: g.managed_projects?.title ?? g.project_title }));
 });
 export const saveGraduate = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => graduateSchema.extend({ id: z.string().uuid().optional() }).parse(i))

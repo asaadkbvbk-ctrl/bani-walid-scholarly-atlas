@@ -92,3 +92,17 @@ export const importProjectCatalog = createServerFn({ method: 'POST' }).middlewar
     if (error) throw new Error('تعذر الاستيراد؛ لم تُحفظ أي بيانات جزئية.');
     return z.object({ projects: z.number(), graduates: z.number() }).parse(result);
   });
+
+export const getPublicProjectDocuments = createServerFn({ method: 'GET' }).handler(async () => {
+  const { catalogPublicClient } = await import('./catalog-public.server');
+  const { data, error } = await catalogPublicClient().from('project_documents').select('id,project_id,name,mime,size').order('id');
+  if (error) throw new Error('تعذر تحميل ملفات المشاريع.');
+  return data ?? [];
+});
+export const getCatalogStatistics = createServerFn({ method: 'GET' }).handler(async () => {
+  const { catalogPublicClient } = await import('./catalog-public.server');
+  const { data, error } = await catalogPublicClient().rpc('catalog_statistics');
+  if (error) throw new Error('تعذر تحميل الإحصائيات.');
+  const counts = z.array(z.object({ label: z.string(), count: z.number() }));
+  return z.object({ projects: z.number(), graduates: z.number(), departments: z.number(), pdfs: z.number(), by_department: counts, by_year: counts, by_semester: counts, graduates_by_year: counts, graduates_by_department: counts }).parse(data);
+});
