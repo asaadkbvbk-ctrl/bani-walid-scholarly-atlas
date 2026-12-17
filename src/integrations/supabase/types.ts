@@ -23,6 +23,7 @@ export type Database = {
           id: string
           project_title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string
@@ -53,6 +54,7 @@ export type Database = {
           updated_at: string
           year: string
         }
+        ComputedFields: never
         Insert: {
           deleted?: boolean
           department?: string
@@ -91,6 +93,7 @@ export type Database = {
           updated_at: string
           welcome_text: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string
           college_name?: string
@@ -126,6 +129,7 @@ export type Database = {
           display_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string
@@ -150,6 +154,7 @@ export type Database = {
           project_id: string
           size: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -188,6 +193,7 @@ export type Database = {
           path: string
           size: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -215,6 +221,7 @@ export type Database = {
           supervisor_position: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -242,7 +249,7 @@ export type Database = {
         Returns: boolean
       }
       list_supervisors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           email: string
