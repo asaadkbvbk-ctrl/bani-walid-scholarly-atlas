@@ -5,6 +5,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { canAccessAdmin, canManagePlatform } from './supervisor-access';
 import { graduateSchema, MAX_IMPORT_ROWS, validateSiteFile } from './graduates';
+import { canonicalDepartment } from './departments';
 
 function publicClient() {
   const key = process.env['SUPABASE_PUBLISHABLE_KEY']!;
@@ -33,7 +34,7 @@ async function requireAdmin(client: SupabaseClient<Database>, userId: string) {
 export const getGraduates = createServerFn({ method: 'GET' }).handler(async () => {
   const { data, error } = await publicClient().from('graduates').select('id,full_name,department,graduation_year,project_title,project_id,managed_projects(title,supervisor,semester,deleted)').order('graduation_year', { ascending: false }).order('full_name');
   if (error) throw new Error('تعذر تحميل الخريجين.');
-  return (data ?? []).map(g => ({ ...g, project_title: g.managed_projects?.title ?? g.project_title }));
+  return (data ?? []).map(g => ({ ...g, department: canonicalDepartment(g.department), project_title: g.managed_projects?.title ?? g.project_title }));
 });
 export const saveGraduate = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => graduateSchema.extend({ id: z.string().uuid().optional() }).parse(i))

@@ -1,4 +1,4 @@
-import { CatalogExcelImport } from './catalog-excel-import';
+import { GraduateExcelImport } from './graduate-excel-import';
 import { useState } from 'react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -29,7 +29,7 @@ export function GraduatesManager() {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [query, setQuery] = useState('');
   const run = async (action: () => Promise<string>) => {
     if (busy) return; setBusy(true); setNotice('');
-    try { setNotice(await action()); await client.invalidateQueries({ queryKey: graduatesOptions.queryKey }); }
+    try { setNotice(await action()); await Promise.all([client.invalidateQueries({ queryKey: graduatesOptions.queryKey }), client.invalidateQueries({ queryKey: ['catalog-statistics'] })]); }
     catch (e) { setNotice(e instanceof Error ? e.message : 'تعذر تنفيذ العملية.'); }
     finally { setBusy(false); }
   };
@@ -45,7 +45,7 @@ export function GraduatesManager() {
       </div>
     </div>
     {notice && <p role="status" className="mt-3 text-sm">{notice}</p>}
-    <CatalogExcelImport />
+    <GraduateExcelImport />
     {editing && <form className="my-5 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void run(async () => { await save({ data: editing }); setEditing(null); return 'تم حفظ الخريج.'; }); }}>
       {(Object.keys(excelHeaders) as (keyof GraduateInput)[]).map(k => <label key={k} className="min-w-0 text-sm">{excelHeaders[k]}<input required={k === 'full_name'} maxLength={k === 'project_title' ? 300 : 160} className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={editing[k]} onChange={e => setEditing({ ...editing, [k]: e.target.value })} /></label>)}
       <div className="flex gap-2 sm:col-span-2"><Button disabled={busy}>حفظ</Button><Button type="button" variant="outline" onClick={() => setEditing(null)}><X />إلغاء</Button></div>

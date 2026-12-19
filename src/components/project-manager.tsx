@@ -39,7 +39,7 @@ export function ProjectManager() {
   const [editing, setEditing] = useState<ProjectInput | null>(null);
   const [selected, setSelected] = useState<CatalogProject | null>(null);
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [department, setDepartment] = useState('');
-  const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: catalogOptions.queryKey }), client.invalidateQueries({ queryKey: documentsOptions.queryKey })]); };
+  const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: catalogOptions.queryKey }), client.invalidateQueries({ queryKey: documentsOptions.queryKey }), client.invalidateQueries({ queryKey: ['catalog-statistics'] }), client.invalidateQueries({ queryKey: ['public-project-documents'] })]); };
   const run = async (action: () => Promise<void>) => {
     if (busy) return; setBusy(true); setNotice('');
     try { await action(); await refresh(); }

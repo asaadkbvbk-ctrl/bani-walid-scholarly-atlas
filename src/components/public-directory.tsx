@@ -4,6 +4,8 @@ import { graduatesOptions, siteFilesOptions } from '@/lib/admin-query';
 import type { getGraduates } from '@/lib/admin.functions';
 
 type Graduate = Awaited<ReturnType<typeof getGraduates>>[number];
+import { canonicalDepartment } from '@/lib/departments';
+
 type DirectoryFilters = { dept: string; q: string };
 
 export function GraduateCards({ graduates }: { graduates: readonly Graduate[] }) {
@@ -16,7 +18,7 @@ export function GraduatesDirectory({ department: dept, query: q, onChange }: {
   onChange: (filters: DirectoryFilters) => void;
 }) {
   const { data } = useSuspenseQuery(graduatesOptions);
-  const shown = data.filter(g => (!dept || g.department === dept) && `${g.full_name} ${g.project_title} ${g.graduation_year}`.includes(q.trim()));
+  const shown = data.filter(g => (!dept || canonicalDepartment(g.department) === canonicalDepartment(dept)) && `${g.full_name} ${g.project_title} ${g.graduation_year}`.includes(q.trim()));
   return <section className="mx-auto max-w-6xl px-4 py-12" aria-label="سجل الخريجين">
     <h2 className="text-2xl font-bold">سجل الخريجين</h2>
     <div className="sticky top-16 z-10 mt-4 grid gap-2 bg-background/95 py-2 sm:grid-cols-[1fr_auto]">
