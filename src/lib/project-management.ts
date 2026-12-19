@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { ProjectFilters } from './captured-projects';
+import { canonicalDepartment, researchKey } from './departments';
 
 export const projectSchema = z.object({
   id: z.string().uuid().optional(), title: z.string().trim().min(1).max(300),
-  department: z.string().trim().min(1).max(120), people: z.string().trim().max(500),
+  department: z.string().trim().min(1).max(120).transform(canonicalDepartment), people: z.string().trim().max(500),
   supervisor: z.string().trim().max(160).default(''), year: z.string().regex(/^(\d{4})?$/), semester: z.string().max(40), summary: z.string().trim().max(5000),
 });
 export type ProjectInput = z.infer<typeof projectSchema>;
@@ -18,9 +19,15 @@ export function validateDocument(name: string, size: number) {
   return { extension, mime: documentTypes[extension] };
 }
 export function mergeCatalog(rows: CatalogProject[]) {
-  return rows.filter(p => !p.deleted);
+  const unique = new Map<string, CatalogProject>();
+  for (const row of rows.filter(p => !p.deleted)) {
+    const project = { ...row, department: canonicalDepartment(row.department) };
+    const key = researchKey(project);
+    if (!unique.has(key)) unique.set(key, project);
+  }
+  return [...unique.values()];
 }
 export function filterCatalog(projects: CatalogProject[], filters: ProjectFilters) {
   const contains = (text: string, q?: string) => text.toLocaleLowerCase().includes((q ?? '').trim().toLocaleLowerCase());
-  return projects.filter(p => (!filters.dept || p.department === filters.dept) && (!filters.year || p.year === filters.year) && (!filters.semester || p.semester === filters.semester) && contains(`${p.title} ${p.people} ${p.department} ${p.summary} ${p.supervisor}`, filters.q) && contains(p.supervisor || p.people.split(' — ')[1] || '', filters.supervisor) && contains(p.people.split(' — ')[0] ?? '', filters.student) && contains(`${p.title} ${p.summary}`, filters.keywords));
+  return projects.filter(p => (!filters.dept || canonicalDepartment(p.department) === canonicalDepartment(filters.dept)) && (!filters.year || p.year === filters.year) && (!filters.semester || p.semester === filters.semester) && contains(`${p.title} ${p.people} ${p.department} ${p.summary} ${p.supervisor} ${p.semester} ${p.year}`, filters.q) && contains(p.supervisor || p.people.split(' — ')[1] || '', filters.supervisor) && contains(p.people.split(' — ')[0] ?? '', filters.student) && contains(`${p.title} ${p.summary}`, filters.keywords));
 }

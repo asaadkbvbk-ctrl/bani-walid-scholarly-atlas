@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { WorkSheet } from 'xlsx';
 import { MAX_IMPORT_ROWS } from './graduates';
+import { canonicalDepartment, individualNames, researchKey } from './departments';
 
 export const importGroupSchema = z.object({
-  title: z.string().trim().min(1).max(300), department: z.string().trim().min(1).max(120),
+  title: z.string().trim().min(1).max(300), department: z.string().trim().min(1).max(120).transform(canonicalDepartment),
   supervisor: z.string().trim().max(160), semester: z.string().trim().max(40),
   year: z.string().trim().regex(/^(\d{4})?$/), students: z.array(z.string().trim().min(1).max(160)).min(1).max(MAX_IMPORT_ROWS),
 });
@@ -45,12 +46,12 @@ export function parseCatalogSheet(sheet: WorkSheet, sheetName: string, utils: ty
     const get = (key: keyof typeof aliases) => columns[key] === undefined ? '' : valueAt(r, columns[key]);
     const student = get('student');
     if (!student) { if (get('title')) rejected.push({ row: r + 1, sheet: sheetName, reason: 'اسم الطالب مطلوب' }); continue; }
-    const parsed = importGroupSchema.safeParse({ title: get('title'), department: get('department'), supervisor: get('supervisor'), semester: get('semester'), year: get('year'), students: [student] });
+    const parsed = importGroupSchema.safeParse({ title: get('title'), department: get('department'), supervisor: get('supervisor'), semester: get('semester'), year: get('year'), students: individualNames(student) });
     if (!parsed.success) { rejected.push({ row: r + 1, sheet: sheetName, reason: 'اسم الطالب أو بيانات المشروع غير صالحة؛ لا يمكن ربط صف بدون عنوان بحث وقسم.' }); continue; }
     const { students, ...identity } = parsed.data;
-    const key = JSON.stringify(identity);
+    const key = researchKey(identity);
     const group = groups.get(key);
-    if (group) { if (!group.students.includes(student)) group.students.push(student); }
+    if (group) { group.students = [...new Set([...group.students, ...students])]; }
     else groups.set(key, { ...identity, students });
   }
   return { groups: [...groups.values()], rejected };
@@ -58,7 +59,7 @@ export function parseCatalogSheet(sheet: WorkSheet, sheetName: string, utils: ty
 export function combinePreviews(previews: ImportPreview[]): ImportPreview {
   const groups = new Map<string, ImportGroup>();
   for (const preview of previews) for (const { students, ...identity } of preview.groups) {
-    const key = JSON.stringify(identity), previous = groups.get(key);
+    const key = researchKey(identity), previous = groups.get(key);
     groups.set(key, { ...identity, students: [...new Set([...(previous?.students ?? []), ...students])] });
   }
   const result = { groups: [...groups.values()], rejected: previews.flatMap(p => p.rejected) };
