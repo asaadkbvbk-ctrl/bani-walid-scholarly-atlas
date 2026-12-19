@@ -11,7 +11,7 @@ export function CatalogExcelImport() {
   const client = useQueryClient();
   const save = useServerFn(importProjectCatalog);
   const mutation = useMutation({ mutationFn: save, onSuccess: async result => {
-    setPreview(null); setNotice(`تمت إضافة ${result.projects} مشروع و${result.graduates} خريج. السجلات الموجودة لا تتكرر.`);
+    setPreview(null); setNotice(`تمت إضافة ${result.projects} مشروع. استيراد الخريجين مستقل في قسم الخريجين. السجلات الموجودة لا تتكرر.`);
     await Promise.all(['project-catalog', 'graduates', 'catalog-statistics', 'public-project-documents'].map(key => client.invalidateQueries({ queryKey: [key] })));
   }, onError: error => setNotice(error.message) });
   const read = async (file: File) => {
@@ -32,7 +32,7 @@ export function CatalogExcelImport() {
   const busy = reading || mutation.isPending;
   return <div className="my-4">
     <label className={`inline-flex min-h-9 items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium ${busy ? 'opacity-50' : 'cursor-pointer'}`}><FileUp className="h-4 w-4" />{reading ? 'جارٍ قراءة Excel…' : 'استيراد Excel'}<input type="file" aria-label="استيراد Excel" accept=".xlsx,.xls" disabled={busy} className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} /></label>
-    <p className="mt-2 text-sm text-muted-foreground">استيراد المشاريع والخريجين معاً: اسم الطالب، عنوان البحث، القسم، الأستاذ المشرف، الفصل الدراسي؛ السنة اختيارية. تُقرأ الخلايا المدمجة تلقائياً.</p>
+    <p className="mt-2 text-sm text-muted-foreground">استيراد المشاريع فقط: اسم الطالب، عنوان البحث، القسم، الأستاذ المشرف، الفصل الدراسي؛ السنة اختيارية. تُجمع أسماء المشاركين وتُقرأ الخلايا المدمجة تلقائياً. لا يغيّر هذا الاستيراد سجل الخريجين.</p>
     {notice && <p role="status" className="mt-3">{notice}</p>}
     {preview && <div className="mt-4 rounded-xl border bg-card p-4">
       <h3 className="font-bold">معاينة الاستيراد: {preview.groups.length} مشروع، {preview.groups.reduce((n, g) => n + g.students.length, 0)} طالب، {preview.rejected.length} صف مرفوض</h3>
