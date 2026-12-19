@@ -255,6 +255,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      canonical_department: { Args: { value: string }; Returns: string }
       catalog_statistics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
