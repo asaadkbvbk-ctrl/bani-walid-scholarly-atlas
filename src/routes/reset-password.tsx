@@ -1,3 +1,4 @@
+import collegeLogo from "@/assets/college-transparent.png.asset.json";
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -30,7 +31,7 @@ function ResetPassword() {
     });
   }, [recoverySession]);
   return <main className="mx-auto min-h-screen max-w-sm px-4 py-20">
-    <img src="/site-assets/d0f6360e35312736.png" alt="كلية التربية" className="mb-6 h-16 w-auto" />
+    <img src={collegeLogo.url} width={48} height={48} alt="كلية التربية" className="mb-6 h-16 w-auto" />
     <h1 className="text-3xl font-bold">تعيين كلمة المرور</h1>
     {!checked ? <p className="mt-5">جارٍ التحقق…</p> : !valid ? <p role="alert" className="mt-5">رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.</p> : <form className="mt-6 space-y-4" onSubmit={async event => {
       event.preventDefault(); setBusy(true); setNotice('');

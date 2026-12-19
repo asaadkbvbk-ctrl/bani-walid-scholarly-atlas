@@ -1,3 +1,4 @@
+import collegeLogo from "@/assets/college-transparent.png.asset.json";
 import { SupervisorNavigation } from "@/components/supervisor-navigation";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -34,7 +35,7 @@ function Index() {
       <header className={"sticky top-0 z-40 \x62order-b \x62g-background/\x390 \x62ackdrop-blur"}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link className="flex items-center gap-3" to="/">
-            <img className="h-12 w-auto" src="/site-assets/d0f6360e35312736.png" alt="شعار كلية التربية - جامعة بني وليد" />
+            <img className="h-12 w-12 shrink-0 object-contain" src={collegeLogo.url} width={48} height={48} alt="شعار كلية التربية - جامعة بني وليد" />
             <span className="leading-tight">
               <span className="block font-bold text-lg text-foreground">كلية التربية</span>
               <span className="block text-xs text-muted-foreground">جامعة بني وليد</span>
@@ -78,7 +79,7 @@ function Index() {
               </div>
             </label>
             <label className="block text-sm" id="bb-customSelect-hdlse-label">
-              <span className="mb-1 block font-medium text-foreground">الفصل</span>
+              <span className="mb-1 block font-medium text-foreground">الفصل الدراسي</span>
               <div>
                 <select className={"w-full rounded-lg \x62order bg-background px-3 py-2 text-sm text-foreground \x66ocus:\x6futline-none \x66ocus:\x72ing-2 \x66ocus:\x72ing-ring"} value={filters.semester ?? ""} onChange={event => setFilters(prev => ({ ...prev, semester: event.target.value }))}>
                   <option value="">كل الفصول</option>{[...new Set(projects.map(p => p.semester).filter(Boolean))].sort().map(v => <option key={v}>{v}</option>)}</select>

@@ -1,3 +1,4 @@
+import collegeLogo from "@/assets/college-transparent.png.asset.json";
 import { SupervisorNavigation } from "@/components/supervisor-navigation";
 import { PublicDownloads } from '@/components/public-directory';
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -45,7 +46,7 @@ function Index() {
       <header className={"sticky top-0 z-40 \x62order-b \x62g-background/\x390 \x62ackdrop-blur"}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link className="flex items-center gap-3" aria-current="page" to="/">
-            <img className="h-12 w-auto" src="/site-assets/d0f6360e35312736.png" alt="شعار كلية التربية - جامعة بني وليد" />
+            <img className="h-12 w-12 shrink-0 object-contain" src={collegeLogo.url} width={48} height={48} alt="شعار كلية التربية - جامعة بني وليد" />
             <span className="leading-tight">
               <span className="block font-bold text-lg text-foreground">{settings.college_name}</span>
               <span className="block text-xs text-muted-foreground">{settings.university_name}</span>
